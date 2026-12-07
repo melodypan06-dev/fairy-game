@@ -6493,7 +6493,6 @@ function twPct(v,c){                                       // 大約贏過同齡
 function twMeas(q,L){                                     // 三關換算成正式檢測的次數，和落在哪一段
   const sx=q&&q.sex, k=twKey(q); if(!sx||!k||!L) return null;
   const o={ k, cu:TW.up[sx][k], cs:TW.step[sx][k] };
-  const v1=L[1]; if(v1&&!v1.skipped){ const hs=[['左手',v1.armL],['右手',v1.armR]].filter(([,a])=>a&&a.n>=3&&a.span>=8).map(([h,a])=>({ h, r:Math.round(a.n/a.span*30), a })).sort((x,y)=>y.r-x.r); if(hs.length) o.l1=hs[0]; }
   const v3=L[3]; if(v3&&!v3.skipped&&v3.dur>=10) o.l3={ r:Math.round((v3.stepR||0)/v3.dur*120), n:v3.stepR||0, dur:v3.dur };
   const ups=[o.l1&&o.l1.r,o.l2&&o.l2.r].filter(x=>x!=null);
   o.up= ups.length? Math.max(...ups) : null; o.bU= o.up==null? null : twBand(o.up,o.cu); o.bS= o.l3? twBand(o.l3.r,o.cs) : null;
@@ -6508,9 +6507,9 @@ const GILL_FLEX={ M:{'60-64':[150,170],'65-69':[144,162],'70-74':[130,161],'75-7
 const GILL_ABD ={ M:{'60-64':[139,159],'65-69':[130,153],'70-74':[127,153],'75-79':[128,150],'80-84':[120,150]}, F:{'60-64':[130,155],'65-69':[135,155],'70-74':[120,152],'75-79':[128,150],'80-84':[100,140]} };
 const LEAN_MODE=3, LEAN_STEP=150;   // 改版 106：3＝身體歪、手也往同一邊平舉伸出去才走   // 改版 105：第二關走路方法（1＝歪住撐住、2＝彎一次走一段）
 const gillOf=(T,q)=>{ if(!q||!q.sex||!q.age) return null; const t=T[q.sex]; return t[q.age]||t['80-84']; };
-function agPcts(q,lv){                                  // 改版 110：第一關用台灣次數（沒有就用角度）、第三關用台灣常模
+function agPcts(q,lv){                                  // 改版 115：第一關只用肩膀外展角度（Gill 2020）、第三關用台灣常模
   const o={}; if(!q||!q.sex||!(q.age||q.ageY)) return o; const P=(v,lo,hi)=>Math.max(1,Math.min(99,pctOf(v,lo,hi))), m=twMeas(q,lv);
-  const v1=lv[1]; if(m&&m.l1) o[1]=twPct(m.l1.r,m.cu); else if(v1&&!v1.skipped){ const ab=Math.max(v1.armL&&v1.armL.max||0, v1.armR&&v1.armR.max||0), g=gillOf(GILL_ABD,q); if(g&&ab>=30) o[1]=P(Math.min(180,ab),g[0],g[1]); }
+  const v1=lv[1]; if(v1&&!v1.skipped){ const ab=Math.max(v1.armL&&v1.armL.max||0, v1.armR&&v1.armR.max||0), g=gillOf(GILL_ABD,q); if(g&&ab>=30) o[1]=P(Math.min(180,ab),g[0],g[1]); }
   const v2=lv[2]; if(v2&&!v2.skipped&&v2.reachCm){ const cm=Math.max(...v2.reachCm); if(cm>=3) o[2]=P(cm,LAT_REF.m-0.674*LAT_REF.sd,LAT_REF.m+0.674*LAT_REF.sd); }
   if(m&&m.l3) o[3]=twPct(m.l3.r,m.cs);
   return o;
@@ -6538,12 +6537,12 @@ function zoneCard(q,R){
   if(!m) t='還沒填年齡、性別，所以還不能分區間。';
   else if(m.z==null) t='這次每一關做的次數或時間太少，算不出區間。';
   else { const w= m.bU!=null&&(m.bS==null||m.bU<=m.bS)? ['上肢肌耐力',m.bU] : ['心肺耐力',m.bS];
-    t= m.z===0? `兩項都在「適當」以上，是 <b style="color:#5FA348">● 維持區</b>。` : `「${w[0]}」在「${TW_BAND[w[1]]}」，所以是 <b style="color:${m.z===1?'#E3A31A':'#D9663A'}">● ${ZONE_NM[m.z]}</b>。`; }
+    t= m.z===0? `心肺耐力在「適當」以上，是 <b style="color:#5FA348">● 維持區</b>。` : `「${w[0]}」在「${TW_BAND[w[1]]}」，所以是 <b style="color:${m.z===1?'#E3A31A':'#D9663A'}">● ${ZONE_NM[m.z]}</b>。`; }
   return `<section class="brCard"><h3>活動力提醒區間</h3><p class="brTxt">${t}</p>
     <div class="brScroll"><table class="brTbl"><tr><th style="width:calc(140 * var(--u))">區間</th><th>什麼時候</th><th>報表的提醒</th></tr>
-    <tr><td><b style="color:#5FA348">● 維持區</b></td><td>上肢（第一關舉手次數）、心肺（第三關踏步）都在「適當」以上</td><td>動得很好！維持每週玩 2～3 次，再加上散步。</td></tr>
-    <tr><td><b style="color:#E3A31A">● 加油區</b></td><td>有一項「稍差」</td><td>可以再多動一點：每週多玩 1～2 次，或每天多走 10 分鐘。</td></tr>
-    <tr><td><b style="color:#D9663A">● 留意區</b></td><td>有一項「不好」</td><td>建議到社區關懷據點或診所，做國健署的「長者功能評估」或肌少症篩檢（量握力、5 次起立）。這不是生病的意思，是請專業的人幫忙看看。</td></tr></table></div>
+    <tr><td><b style="color:#5FA348">● 維持區</b></td><td>心肺（第三關踏步）在「適當」以上</td><td>動得很好！維持每週玩 2～3 次，再加上散步。</td></tr>
+    <tr><td><b style="color:#E3A31A">● 加油區</b></td><td>「稍差」</td><td>可以再多動一點：每週多玩 1～2 次，或每天多走 10 分鐘。</td></tr>
+    <tr><td><b style="color:#D9663A">● 留意區</b></td><td>「不好」</td><td>建議到社區關懷據點或診所，做國健署的「長者功能評估」或肌少症篩檢（量握力、5 次起立）。這不是生病的意思，是請專業的人幫忙看看。</td></tr></table></div>
     <div class="brAwgs"><b>為什麼報表不寫「有沒有肌少症」？</b><br>亞洲肌少症工作小組（AWGS 2019，台灣也採用）判斷肌少症要量三樣：<b>肌肉量</b>（儀器）、<b>肌力</b>（握力：男 &lt;28 公斤、女 &lt;18 公斤）、<b>體能表現</b>（5 次起立 ≥12 秒、走路 &lt;1.0 公尺／秒）。只有肌力或體能表現不好，叫「可能肌少症」，要再找醫療院所確認。遊戲量不到握力和肌肉量，所以<b>只能提醒、不能判斷</b>。國健署的長者功能評估裡，「行動能力」是看能不能在 14 秒內雙手抱胸起立坐下 5 次。</div></section>`;
 }
 /* ═══════════ v104：最近 7 天動了幾分鐘（所有模式的遊玩時間加起來；對照每週 150 分鐘） ═══════════ */
@@ -6592,7 +6591,7 @@ function refCard(q){
   return `<section class="brCard"><h3>台灣長輩的參考數值</h3><p class="brTxt">「適當」＝同齡中間那 20% 的人（第 41～60 百分位）的次數；握力是平均 ± 標準差。</p>
     <div class="brScroll"><table class="brTbl"><tr><th>年齡</th><th>性別</th><th>上肢肌耐力<br>30 秒手臂屈舉</th><th>下肢肌耐力<br>30 秒椅子坐立</th><th>心肺耐力<br>2 分鐘原地抬膝</th><th>握力平均（公斤）</th></tr>
     ${G.flatMap(g=>['M','F'].map(s=>`<tr${g===k&&s===q.sex?' style="background:#FFF3D6"':''}><td>${g.replace('-','～')} 歲</td><td>${s==='M'?'男':'女'}</td><td>${mid(TW.up[s][g])} 次</td><td>${mid(TW.leg[s][g])} 次</td><td>${mid(TW.step[s][g])} 次</td><td>${GRIP_TW[s][g][0]} ± ${GRIP_TW[s][g][1]}${g>='80'?'（80 歲以上）':''}</td></tr>`)).join('')}</table></div>
-    <p class="brNote">60～64 歲：台灣的長者體適能從 65 歲開始，60～64 歲走一般成人的檢測項目（動作不一樣），所以遊戲先用 65～69 歲比，60～64 歲的人通常會比這個數字好一點。遊戲沒有「椅子坐立」和「握力」，這兩欄只給照服員參考。</p></section>`;
+    <p class="brNote">60～64 歲：台灣的長者體適能從 65 歲開始，60～64 歲走一般成人的檢測項目（動作不一樣），所以遊戲先用 65～69 歲比，60～64 歲的人通常會比這個數字好一點。遊戲沒有「手臂屈舉」「椅子坐立」和「握力」，這三欄只給照服員參考。</p></section>`;
 }
 const SRC_CARD=`<section class="brCard"><h3>資料來源</h3><ol class="brSrc">
   <li>運動部全民運動署，i運動資訊平台「體適能各年齡最新現況值」（115 年）。https://isports.sa.gov.tw/apps/TIS/PFM50/PFM5030M_01V1.aspx?MENU_PRG_CD=4&amp;ITEM_PRG_CD=6</li>
@@ -6616,9 +6615,7 @@ function elderCard(q,R){
     if(ab>=30){ const e=Math.min(180,ab), p=g? P(e,g[0],g[1]) : null;
       rows.push(['leaf','手舉高高、揮一揮',`手舉到 <b>${e}°</b>${v1.headCm>0? `，比頭頂高 <b>${v1.headCm} 公分</b>` : ''}`,p,
         p==null? '手舉得好高！' : e<g[0]? '多舉舉手，肩膀會越來越靈活！' : `比同年紀 ${p}% 的${who}舉得還高！`]); }
-    const tk=twKey(q), cu=tk&&sx? TW.up[sx][tk] : null, hs=[v1.armL,v1.armR].filter(a=>a&&a.n>=3&&a.span>=8).map(a=>Math.round(a.n/a.span*30));
-    if(cu&&hs.length){ const r=Math.max(...hs), bd=twBand(r,cu), p=twPct(r,cu);
-      rows.push(['leaf','手臂有力氣',`30 秒大約舉 <b>${r} 次</b>`,p, bd<=1? '多舉幾次，手臂會越來越有力！' : `比台灣同年紀 ${p}% 的${who}還有力！`,bd]); } }
+  }
   const v2=L[2]; if(v2&&!v2.skipped){ const rc=v2.reachCm||[0,0], cm=Math.max(rc[0]||0,rc[1]||0);
     if(cm>=3){ const p=P(cm,LAT_REF.m-0.674*LAT_REF.sd,LAT_REF.m+0.674*LAT_REF.sd);
       rows.push(['bud','手往旁邊伸、坐得穩',`坐著手往旁邊伸了 <b>${cm} 公分</b>`,p, cm<LAT_REF.m-0.674*LAT_REF.sd? '多練習往旁邊伸，會坐得越來越穩！' : `比 ${p}% 的社區長輩伸得還遠，坐得很穩！`]); } }
@@ -6651,14 +6648,7 @@ function ageCard(q,R){
         GILL+'<br><b>為什麼用國外資料：</b>台灣官方（運動部全民運動署 i運動 115 年）65 歲以上只有「上肢肌力」（30 秒手臂屈舉，數次數）和「上肢柔軟度」（抓背，量兩手手指差幾公分），<b>沒有「手能舉多高」的角度</b>，所以這一項用國外的 Gill 2020。<br><b>為什麼用「往旁邊打開」：</b>這一關是手往上舉、在頭上左右揮，鏡頭從正面看，量到的是手臂往旁邊打開、舉高的角度（肩膀外展），所以跟外展的常模比，不用往前舉。<br><b>遊戲怎麼量：</b>鏡頭看手臂和身體側邊的夾角，取最大的一次；手比頭頂高幾公分、左右揮多寬（手舉過肩膀時 1.5 秒內手腕左右移動的最大距離）用兩肩寬 ≈ 身高 × 0.259 換算（人體比例，Drillis &amp; Contini），身高用台灣同齡平均。僅供參考。'+MOH,
         `「我們看您的手能舉多高、揮多開——越高越開，肩膀越靈活。您大約舉到 ${e} 度，${e<ga[0]? more : won(pp)}」`); }
     else h+=agMiss('① 第一關・手舉高、左右揮','這次手臂舉不到 30°，沒辦法比。');
-    /* 改版 110（C）：同一關也數「舉手幾次」，換算成 30 秒手臂屈舉，跟台灣同齡比 */
-    const hs=[['左手',v1.armL],['右手',v1.armR]].filter(([,a])=>a&&a.n>=3&&a.span>=8).map(([hd,a])=>({ hd, r:Math.round(a.n/a.span*30), a })).sort((x,y)=>y.r-x.r), cu=TW.up[sx][tk];
-    if(hs.length&&cu){ any=true; const b=hs[0], bd=twBand(b.r,cu), pp=twPct(b.r,cu);
-      h+=agRow('① 第一關・舉手次數　↔　上肢肌力（30 秒肱二頭肌手臂屈舉，台灣常模）',b.r,'次',cu[1],cu[2]-1,pp,
-        `${b.hd}舉了 ${b.a.n} 次、用了 ${b.a.span} 秒，<b>換算成 30 秒約 ${b.r} 次</b>。台灣 ${twLab(tk)}${who}：不好 &lt;${cu[0]}、稍差 ${cu[0]}～${cu[1]-1}、<b>適當 ${cu[1]}～${cu[2]-1}</b>、良好 ${cu[2]}～${cu[3]-1}、很好 ≥${cu[3]} 次。`,
-        `<b>判斷依據：</b>運動部全民運動署 i運動資訊平台「體適能各年齡最新現況值」115 年，65 歲以上「上肢肌力」（30 秒肱二頭肌手臂屈舉），分男女、每 5 歲一組的第 20／40／60／80 百分位切點；分 5 段：不好（PR1–20）、稍差、適當、良好、很好（PR81–99）。「贏過幾 %」在切點之間直線推估。<br><b>遊戲怎麼量：</b>手舉過肩膀再放下算一次，用第一下到最後一下的秒數換算成 30 秒。正式檢測是坐著拿啞鈴（女 2 公斤、男 3 公斤）彎手肘，動作和重量都不同，次數通常偏多，僅供參考。`+MOH,
-        `「我們數您 30 秒能舉幾次手，跟台灣同年紀的${who}比。您大約 ${b.r} 次，${bd<=1? more : won(pp)}」`,bd); }
-    else h+=agMiss('① 第一關・舉手次數','這次舉手少於 3 次或少於 8 秒（一直舉著手揮、沒放下來也會這樣），沒辦法換算次數。'); }
+    /* 改版 115：第一關不再用「舉手次數 ↔ 上肢肌力（30 秒手臂屈舉）」，只用肩膀外展活動度 */ }
   else h+=agMiss('① 第一關・舉手',v1&&v1.skipped? '這次跳過第一關，沒有資料。' : '這次沒有玩第一關。');
   // ② 第二關：手往前伸再收回 → 類似「手臂屈舉」；左右側彎 → 坐姿側向伸展
   const v2=L[2]; if(v2&&!v2.skipped){
@@ -6679,7 +6669,7 @@ function ageCard(q,R){
       `「我們數您 2 分鐘能踏幾步，跟台灣同年紀的${who}比。您大約 ${two} 步，${bd<=1? more : won(pp)}」`,bd); }
   if(!any) return h+`<div class="brEmpty">這次每一關做的次數或時間太少，沒辦法換算比較。</div></section>`;
   h+=`<p class="brTxt" style="margin-top:calc(12 * var(--u))"><b>維持這樣規律的阻力運動，有助於維持肌力、降低肌少症的風險</b>（世界衛生組織 2020 指引：長輩每週至少 2 天做肌力運動；國民健康署「動動健康班」建議每週 3 次肌力及平衡訓練、每個動作重複 10 次，並搭配均衡飲食、補充蛋白質）。</p>
-    <p class="brNote">台灣有的項目（舉手次數、踏步）用運動部全民運動署 115 年的同齡 5 段；台灣沒有的項目（手舉多高、手往旁邊伸）用國外資料，一般範圍＝第 25～75 百分位（中間一半的人）。「贏過幾 %」的算法：把一般範圍的中點當平均、範圍寬度 ÷ 1.349 當標準差，用常態分布推估。出處：衛生福利部國民健康署〈長者坐著動，也能動得好！〉（2021）、〈長者日常 6 個動作〉（2022）、〈評估長者功能的 6 個關鍵指標〉（2022）、〈世界衛生組織新版長者健康整合式評估〉（2020）、〈長者防跌的守護妙招〉（2024）、〈銀髮健健美－動動健康班〉（2017）；衛生福利部〈「肌肉多」才是降低死亡風險的關鍵〉（2015）；Rikli & Jones（1999）長者體適能常模；國民體適能檢測實施辦法（65 歲以上項目）；Thompson & Medley（2007）；Iwata 等人（2014）；Franc（2018）；Su 等人（2023，資料來自教育部體育署 2014–15 國民體適能調查）台灣長者身高；Drillis & Contini（1966）人體比例；WHO（2020）身體活動指引；亞洲肌少症工作小組 AWGS（2019）。</p></section>`;
+    <p class="brNote">台灣有的項目（第三關踏步）用運動部全民運動署 115 年的同齡 5 段；台灣沒有的項目（手舉多高、手往旁邊伸）用國外資料，一般範圍＝第 25～75 百分位（中間一半的人）。「贏過幾 %」的算法：把一般範圍的中點當平均、範圍寬度 ÷ 1.349 當標準差，用常態分布推估。出處：衛生福利部國民健康署〈長者坐著動，也能動得好！〉（2021）、〈長者日常 6 個動作〉（2022）、〈評估長者功能的 6 個關鍵指標〉（2022）、〈世界衛生組織新版長者健康整合式評估〉（2020）、〈長者防跌的守護妙招〉（2024）、〈銀髮健健美－動動健康班〉（2017）；衛生福利部〈「肌肉多」才是降低死亡風險的關鍵〉（2015）；Rikli & Jones（1999）長者體適能常模；國民體適能檢測實施辦法（65 歲以上項目）；Thompson & Medley（2007）；Iwata 等人（2014）；Franc（2018）；Su 等人（2023，資料來自教育部體育署 2014–15 國民體適能調查）台灣長者身高；Drillis & Contini（1966）人體比例；WHO（2020）身體活動指引；亞洲肌少症工作小組 AWGS（2019）。</p></section>`;
   return h;
 }
 function renderReport(){                                   // 改版 75：期中評圖建議——不用分數，寫實際動作「伸到哪、做幾次」
@@ -8807,24 +8797,26 @@ const PAINT_META={"W": 1376, "H": 768, "tx": 1015, "ty": 290, "tw": 265, "th": 3
     ctx.restore(); }
 
   /* ═══════════ 第二關：改版 58 的花園，把倒下的花救起來 ═══════════ */
-  const FLX=[330,560,790,1020], FDIR=[-1,-1,1,1], BEND=0.55, ORDER=[0,3,1,2], BUD_BIG=1.9;   // 第三版：花更大、往同一邊倒（不交錯）；一左一右輪流救
+  const FLX=[330,560,790,1020], FDIR=[-1,-1,1,1], BEND=0.55, ORDER=[0,3,1,2], ORDER1=[1,3,0,2], DSLOT=[260,760], BUD_BIG=1.9;   /* 改版 117：單人順序 2 繡球→4 牽牛→1 櫻花→3 金針，相鄰兩朵站位不會連在一起 */   // 第三版：花更大、往同一邊倒（不交錯）；一左一右輪流救
   const FLX2=[230,450,830,1050];                                 // 雙人：左邊兩朵給左邊的人、右邊兩朵給右邊的人
   const L2={
     init(){
       /* 改版 71：雙人＝兩個單人關卡並排。每半邊是一座自己的花園（4 朵花＋花籃），畫的時候縮成 0.7 倍放進半個畫面 */
       const duo=DUO(); this.WW= duo? 1000 : LW; this.S= duo? (LW/2)/1000 : 1;
-      const xs= duo? [250,420,590,760] : FLX;   /* 改版 72：整排往右一點，最左邊那朵倒下時不會被切到 */
+      const xs= duo? [250,420,590,760] : FLX;   /* 改版 72：整排往右一點，最左邊那朵倒下時不會被切到 */   /* 改版 72：整排往右一點，最左邊那朵倒下時不會被切到 */
       const mkF=()=>DEFS.map((d,i)=>({ def:d, x:xs[i], baseH:380, bloomT:0, from:null, state:'grow', water:0, wilt:{ k:BEND, dead:0, dir:FDIR[i] }, dir:FDIR[i], fallen:true, flash:0, targeted:0, prog:0, picked:false, pickT:0, hold:0 }));
       const mkH=(pi,x,order,lo,hi)=>({ pi, k:0, order, lo, hi, hx:x, vx:0, face:-1, ph:0, home:null, s0:null, leanS:0, run:false, beaming:false, wasBeam:false, up:false, wd:null,
         sw:{ e:[0,0], d:[0,0], t:[-9,-9], py:[null,null], v:[0,0], corr:0 }, m:{ leanL:0, leanR:0, maxL:0, maxR:0, swing:0, beam:0, saved:0, cast:0 } });
       this.B= duo? [mkF(),mkF()] : [mkF()]; this.fl=this.B.flat();
-      this.H= duo? [mkH(0,this.WW/2+110,ORDER,80,this.WW-100), mkH(1,this.WW/2-110,[3,0,2,1],80,this.WW-100)]   /* 改版 72：右邊的人從最右邊那朵開始 */ : [mkH(0,LW/2+150,ORDER,80,LW-120)];
+      this.H= duo? [mkH(0,DSLOT[1],ORDER1,80,this.WW-100), mkH(1,DSLOT[1],ORDER1,80,this.WW-100)]   /* 改版 119：雙人跟單人一樣 2 繡球→4 牽牛→1 櫻花→3 金針；從右邊那個位置出發 */   /* 改版 72：右邊的人從最右邊那朵開始 */ : [mkH(0,FLX[3],ORDER1,80,LW-120)];
       this.H.forEach((h,i)=>{ h.fl=this.B[i]; h.WW=this.WW; });
+      if(duo) this.H.forEach(h=>h.order.forEach((fi,j)=>{ const q=h.fl[fi]; q.x=DSLOT[j%2]; q.dir= j%2? 1 : -1; q.wilt.dir=q.dir; q.hidden= j>=2; q.showT=0; }));   /* 改版 119：雙人每邊只放 2 個位置，第 1、3 朵在左、第 2、4 朵在右 */
       this.ms=this.H.map(h=>h.m); this.m=this.ms[0]; this.done=0; this.cryK=''; this.winner=null; this.mz=[newMz(2),newMz(2)];
     },
     cur(h){ h=h||this.H[0]; return h.fl[h.order[h.k]]; },
-    stand(f){ return f.x-f.dir*(DUO()? 125 : 155); },
-    inR(x,f){ return Math.abs(x-f.x)<(DUO()? 200 : 240); },   // 改版 104：有效範圍改用「離花多遠」算——站在花旁邊、花正上方、花的另一邊都施得到
+    stand(f){ return f.x; },   /* 改版 120：站在要救的那朵花「正下方」（花莖的位置），花站起來、開花就在頭上；原本站在花的另一邊 155 px，看起來離花太遠 */
+    inR(x,f){ return Math.abs(x-f.x)<(DUO()? 200 : 240); },
+    SNAP:115,   // 改版 116：磁鐵範圍＝施法站位的左右各約一個阿嬤身體寬（側身圖寬約 135×0.86≈115）   // 改版 104：有效範圍改用「離花多遠」算——站在花旁邊、花正上方、花的另一邊都施得到
     update(dt,lt,b,bs){
       if(this.done){ if(lt-this.done>3.6) finishLevel(2,DUO()? this.ms : this.m); return; }
       const play=lt>PLAY;
@@ -8905,7 +8897,12 @@ const PAINT_META={"W": 1376, "H": 768, "tx": 1015, "ty": 290, "tw": 265, "th": 3
          ② 兩手擺一擺 → 跑：有歪就往歪的那邊跑，沒歪就往發光的花跑（跑到花旁邊會停）
          ③ 走到發光的花旁邊、身體放鬆不歪 → 自己輕輕靠到施法的位置
          ④ 施法的時候站好不動（才會側身）；人沒動，小精靈就不會動 */
-      const stand=this.stand(f), dx=stand-h.hx, toward=Math.sign(dx)||1, near0=this.inR(h.hx,f), cast0=up&&!(LEAN_MODE===3&&(h.reaching||h.leanNow));   /* 改版 112：身體有歪就不施法（不只手伸出去的時候），往左歪時魔法棒跟著倒也不會打斷走路 */   // 改版 100：魔法棒一倒下就馬上停下來施法（不管在不在花旁邊）
+      const stand=this.stand(f), dx=stand-h.hx, toward=Math.sign(dx)||1, near0=this.inR(h.hx,f);
+      /* 改版 116：磁鐵——走進「要救的那朵花」的施法站位左右各一個身體寬，就吸過去定住；施完魔法、花開了才放開（換下一朵花時自動放開） */
+      if(h.lock!==f&&Math.abs(h.hx-stand)<this.SNAP){ h.lock=f; h.lockT=lt; h.tx=null; say('走到花下面了！把魔法棒往前倒，施魔法'); }
+      const locked= h.lock===f;
+      if(locked&&(h.reaching||h.leanNow)) up=false;   /* 改版 117：吸住以後身體歪著（或手還伸著）不能施法，要坐正用魔法棒施法 */
+      const cast0=up&&!(LEAN_MODE===3&&(h.reaching||h.leanNow));   /* 改版 112：身體有歪就不施法（不只手伸出去的時候），往左歪時魔法棒跟著倒也不會打斷走路 */   // 改版 100：魔法棒一倒下就馬上停下來施法（不管在不在花旁邊）
       let v=0;
       if(!cast0){
         if(k) v=k*h.WW*0.26;
@@ -8913,8 +8910,9 @@ const PAINT_META={"W": 1376, "H": 768, "tx": 1015, "ty": 290, "tw": 265, "th": 3
         if(LEAN_MODE===2&&h.tx!=null){ const d2=h.tx-h.hx; if(Math.abs(d2)>4) v=Math.sign(d2)*Math.min(h.WW*(swinging? 0.36 : 0.24),Math.abs(d2)*4); else h.tx=null; }
         else if(!k&&h.tx==null&&Math.abs(dx)<60&&Math.abs(dx)>4) v=toward*Math.min(h.WW*0.12,Math.abs(dx)*3); }
       if(cast0){ h.vx=0; v=0; h.tx=null; }
-      h.vx=lerp(h.vx,v,1-Math.exp(-dt*8)); h.hx=clamp(h.hx+h.vx*dt,h.lo,h.hi);
-      if(!k&&(stand-h.hx)*dx<0){ h.hx=stand; h.vx=0; h.tx=null; }                 // 沒在歪（自己跑過去／靠過去）：到了就停在花旁邊
+      if(locked){ const d=stand-h.hx; h.vx= Math.abs(d)>2? d*8 : 0; h.hx= Math.abs(d)>2? h.hx+d*(1-Math.exp(-dt*8)) : stand; }   // 吸住：0.4 秒內滑到站位，之後身體歪、手伸都不會走
+      else { h.vx=lerp(h.vx,v,1-Math.exp(-dt*8)); h.hx=clamp(h.hx+h.vx*dt,h.lo,h.hi);
+      if(!k&&(stand-h.hx)*dx<0){ h.hx=stand; h.vx=0; h.tx=null; } }               // 沒在歪（自己跑過去／靠過去）：到了就停在花旁邊
       h.run=Math.abs(h.vx)>h.WW*0.04; if(Math.abs(h.vx)>8) h.face=Math.sign(h.vx);
       h.ph+=dt*Math.min(14,Math.abs(h.vx)/h.WW*40);
       const near=this.inR(h.hx,f);
@@ -8933,6 +8931,7 @@ const PAINT_META={"W": 1376, "H": 768, "tx": 1015, "ty": 290, "tw": 265, "th": 3
       if(!f.wilt){ f.water=clamp((f.prog-0.55)/0.45,0,1)*100; f.state= f.prog>=1? 'bloom' : 'grow'; }
       if(f.prog>=1&&!f.picked&&lt-f.bloomT>=0.3){                  // 第三版：花開好停 0.3 秒，就自己掉下來飛進花籃（不用再摘）
         f.picked=true; f.pickT=lt; h.m.saved++; sfx('pick'); h.k++;
+        if(DUO()){ const nx=h.fl[h.order[h.k+1]]; if(nx&&nx.hidden){ nx.hidden=false; nx.showT=lt+1.2; } }   // 改版 119：雙人——花飛進花籃後，空出來的位置長出下一朵
         const nf=this.cur(h);
         if(DUO()) say(nf? sideName(h.pi)+'的花開了！再救一朵' : sideName(h.pi)+'的花都救好了！');
         else if(nf) say(nf.x<h.hx? '花開了！換左邊這朵' : '花開了！換右邊這朵'); }
@@ -8943,6 +8942,8 @@ const PAINT_META={"W": 1376, "H": 768, "tx": 1015, "ty": 290, "tw": 265, "th": 3
       basketCount=fl.filter(q=>q.picked&&lt>=q.pickT+1.2).length;
       for(const q of fl){
         if(q.picked&&!q.from){ const sv=[q.state,q.wilt]; q.state='bloom'; q.wilt=null; const G=geom(q); q.from={ x:G.tipX, y:G.tipY, R:G.R }; q.state=sv[0]; q.wilt=sv[1]; }
+        if(DUO()&&(q.hidden||q.picked||lt<q.showT)) continue;   // 改版 119
+        if(DUO()&&q.showT&&lt<q.showT+0.6){ const e=ss(q.showT,q.showT+0.6,lt); ctx.save(); ctx.translate(q.x,groundY); ctx.scale(e,e); ctx.translate(-q.x,-groundY); drawFlower(q); ctx.restore(); for(let i=0;i<6;i++){ const an=i*Math.PI/3+lt*3; star(q.x+Math.cos(an)*60*e,groundY-120+Math.sin(an)*40*e,12,lt*4+i,'#FFD23F',1-e); } continue; }   // 新的花冒出來
         if(q.picked){ ctx.fillStyle='#8C6A4A'; ctx.beginPath(); ctx.ellipse(q.x,groundY+8,27,9,0,Math.PI,Math.PI*2); ctx.fill(); const st=q.state; q.state='sprout'; drawNameTag(q); q.state=st; continue; }
         const hh=HS.find(h=>this.cur(h)===q);
         if(hh&&q.wilt){ const G=geom(q), x=G.tipX, y=G.tipY-10, p=0.5+0.5*Math.sin(lt*6);   // 要救的那朵：金光、光圈、星星、箭頭、「救救我！」
@@ -8985,6 +8986,7 @@ const PAINT_META={"W": 1376, "H": 768, "tx": 1015, "ty": 290, "tw": 265, "th": 3
         for(const pi of [0,1]){ ctx.save(); ctx.beginPath(); ctx.rect(pi*LW/2,0,LW/2,LH); ctx.clip(); ctx.fillStyle='#FDF4E9'; ctx.fillRect(pi*LW/2,0,LW/2,LH);
           ctx.translate(pi*LW/2,LH*(1-this.S)); ctx.scale(this.S,this.S); W=this.WW; try{ this.scene(lt,pi); } finally{ W=oW; } ctx.restore(); }
         duoLine(); [0,1].forEach(pi=>nameTag(pi,pi*LW/2+LW/4,186)); }
+      if(!DUO()&&lt>=PLAY&&!this.done&&LEAN_MODE===3){ ctx.save(); ctx.font='700 22px '+FONT; ST.topR=GX-12-(ctx.measureText('左手有伸').width+ctx.measureText('身體往左歪').width+130)-12; ctx.restore(); } else if(!DUO()) ST.topR=0;   // 改版 119：標題讓出位置給指示燈
       topbar(2, DUO()? '第二關：比賽！誰先救回 4 朵花' : '第二關：救回 4 朵花',true);
       const h0=this.H[0], f=tg[0]||tg.find(Boolean), side= f? (f.x<h0.hx?'L':'R') : 'L', near= f&&this.inR(h0.hx,f);
       const hasW=!!sWand(0);
@@ -9022,7 +9024,7 @@ const PAINT_META={"W": 1376, "H": 768, "tx": 1015, "ty": 290, "tw": 265, "th": 3
         const r=h.reaching||0, ln=h.leanNow||0, dir=v=> v<0? '左' : v>0? '右' : '';
         const t1= r? dir(r)+'手有伸' : '手有伸', t2= ln? '身體往'+dir(ln)+'歪' : '身體有歪';
         ctx.save(); ctx.font='700 22px '+FONT; const tw=ctx.measureText(t1).width+ctx.measureText(t2).width+130;   // 單人放右上角天空（不蓋到阿嬤和花）
-        const x0= DUO()? h.pi*LW/2+20 : LW-tw-24, y0= DUO()? 660 : 136;
+        const x0= DUO()? (h.pi+1)*LW/2-tw-14 : GX-12-tw, y0= DUO()? 240 : 28;   // 改版 119：單人放最上面一條、設定按鈕左邊；雙人放各自半邊的右上
         const w1=lamp(!!r, t1, x0, y0); lamp(!!ln, t2, x0+w1+10, y0); ctx.restore(); }
       if(this.fl.some(q=>q.picked&&lt<q.pickT+1.2)) return '花開了，自己掉進花籃！';
       if(lt>=PLAY&&this.H.some(h=>h.calOn)) return '先讓魔法棒準備好：拿直，再往前倒';
@@ -9030,6 +9032,7 @@ const PAINT_META={"W": 1376, "H": 768, "tx": 1015, "ty": 290, "tw": 265, "th": 3
       const wd0=h0.wd, castMsg= !wd0? '魔法棒往前倒（或手往前伸），指著發光的花，施魔法！' : !wd0.armed? '先把魔法棒拿起來（拿直），再往前倒' : !wd0.handUp? '把手舉到胸前，魔法棒往前倒' : '魔法棒往前倒（指向螢幕），施魔法！';
       if(DUO()){ const far=this.H.some(h=>{ const q=this.cur(h); return q&&!this.inR(h.hx,q); });
         return far? '身體往自己那朵發光的花歪，走過去' : castMsg; }
+      if(h0.lock===f&&!h0.beaming) return '走到花下面了！把魔法棒往前倒，施魔法';   // 改版 117：吸住了：上方字＝語音
       if(!near) return f.x<h0.hx? '手往左邊平舉、身體跟著往左歪，阿公阿嬤就會往左走' : '手往右邊平舉、身體跟著往右歪，阿公阿嬤就會往右走';
       return castMsg;
     }
